@@ -72,6 +72,21 @@ class SessionRoomServiceTest {
     private User guest;
 
     @Test
+    void surrenderFinishesRoomAndNotifiesBothPlayersOnce() {
+        SessionRoom room = service.createSessionRoom(host.getId());
+        service.joinSession(room.getId(), guest.getId());
+        room.setStatus(SessionRoomStatus.IN_PROGRESS);
+
+        service.surrender(room.getId(), host.getId());
+        service.surrender(room.getId(), host.getId());
+
+        assertThat(room.getStatus()).isEqualTo(SessionRoomStatus.FINISHED);
+        verify(eventPublisher, times(1)).publishEvent(new SessionFinishedEvent(room.getId()));
+        verify(eventPublisher, times(1)).publishEvent(
+                new PlayerLeftSessionEvent(room.getId(), host.getId(), guest.getId()));
+    }
+
+    @Test
     void rematchRequiresBothPlayersAndResetsReadiness() {
         SessionRoom room = service.createSessionRoom(host.getId());
         service.joinSession(room.getId(), guest.getId());

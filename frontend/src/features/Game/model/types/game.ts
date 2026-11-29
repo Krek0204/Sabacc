@@ -27,6 +27,8 @@ export enum TokensTypes {
 }
 
 export interface GameState {
+  canPlayToken?: boolean;
+  turn?: number;
   currentPlayerId: number;
   round: number;
   bloodDiscard: Card | null;

@@ -221,6 +221,26 @@ public class SessionRoomService {
     }
 
     @Transactional
+    public void surrender(Long roomId, Long userId) {
+        SessionRoom room = getRoomForUpdate(roomId);
+        if (!roomContainsUser(room, userId)) {
+            throw new PlayerNotRelatedToSessionException(roomId, userId);
+        }
+        if (room.getStatus() == SessionRoomStatus.FINISHED) return;
+        if (room.getPlayerSecond() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No opponent");
+        }
+        Long winnerId = isFirst(room, userId)
+                ? room.getPlayerSecond().getId() : room.getPlayerFirst().getId();
+        room.setStatus(SessionRoomStatus.FINISHED);
+        room.setPlayerFirstReadyForRematch(false);
+        room.setPlayerSecondReadyForRematch(false);
+        sessionRoomRepository.saveAndFlush(room);
+        eventPublisher.publishEvent(new SessionFinishedEvent(roomId));
+        eventPublisher.publishEvent(new PlayerLeftSessionEvent(roomId, userId, winnerId));
+    }
+
+    @Transactional
     public void requestRematch(Long roomId, Long userId, int matchNumber) {
         SessionRoom room = getRoomForUpdate(roomId);
         if (!roomContainsUser(room, userId)) {

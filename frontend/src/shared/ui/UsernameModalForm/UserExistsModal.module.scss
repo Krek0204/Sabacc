@@ -6,51 +6,40 @@
   width: min(440px, calc(100% - 32px));
   max-width: none;
   max-height: calc(100dvh - 32px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background: linear-gradient(180deg, #00206C, #005AAB, #020029);
-  padding: clamp(16px, 5vw, 32px);
-  border-radius: 16px;
-  backdrop-filter: blur(40px);
-  color: #FFFFFF;
-  font-family: 'IBM Plex Mono', monospace;
-  text-align: center;
+  padding: clamp(20px, 5vw, 32px);
   overflow-y: auto;
+  border: 1px solid rgb(0 229 255 / 30%);
+  border-top: 3px solid #f59e0b;
+  border-radius: 12px;
+  background: #0f172a;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+  color: #f1f5f9;
+  font: 15px/1.5 'Segoe UI', Roboto, sans-serif;
+  text-align: center;
 }
 
-.UserExistsModal h2 {
-  margin-bottom: 20px;
-  font-size: clamp(1.5rem, 5vw, 2rem);
-  font-weight: 600;
-  color: #FF4444;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-}
+.UserExistsModal {
+  h2 {
+    margin: 0 0 12px;
+    color: #fcd34d;
+    font-size: 22px;
+  }
 
-.UserExistsModal p {
-  margin-bottom: 40px;
-  font-size: 1rem;
-  color: #FFFFFF;
-  line-height: 1.4;
-  letter-spacing: 1px;
-}
+  p {
+    margin: 0 0 24px;
+    color: #cbd5e1;
+  }
 
-.UserExistsModal button {
-  background: linear-gradient(to right, #6073A0, #0A193A);
-  color: #FFFFFF;
-  padding: 12px 24px;
-  border: 2px solid #FFFFFF;
-  border-radius: 35px;
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 1.3rem;
-  transition: all 0.3s ease;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
+  button {
+    padding: 12px 22px;
+    border: 1px solid #00e5ff;
+    border-radius: 8px;
+    background: linear-gradient(90deg, rgb(0 229 255 / 18%), rgb(0 229 255 / 5%));
+    color: #f1f5f9;
+    font-weight: 600;
+    cursor: pointer;
 
-.UserExistsModal button:hover {
-  background: linear-gradient(to right, #0A193A, #6073A0);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+    &:hover { box-shadow: 0 0 12px rgb(0 229 255 / 25%); }
+    &:focus-visible { outline: 2px solid #fcd34d; outline-offset: 4px; }
+  }
 }

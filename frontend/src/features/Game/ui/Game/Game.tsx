@@ -1,4 +1,5 @@
 import { subscribeOnConnect } from '@/shared/lib/stomp/subscribeOnConnect';
+import axios from 'axios';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Client } from '@stomp/stompjs';
@@ -90,6 +91,10 @@ export const Game = memo(({
   const opponentPlayer = gameState.players.find((item) => item.playerId !== user?.id);
   const [rematchPending, setRematchPending] = useState(false);
   const [rematchError, setRematchError] = useState(false);
+  const surrenderDialog = useRef<HTMLDialogElement>(null);
+  const surrenderPendingRef = useRef(false);
+  const [surrenderPending, setSurrenderPending] = useState(false);
+  const [surrenderError, setSurrenderError] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [modalCards, setModalCards] = useState<{ cards: Card[], type: GameCardType } | null>(null);
 
@@ -168,13 +173,28 @@ export const Game = memo(({
     navigate(getRouteMain());
   }, [finishLeave, leaveCurrentRoom, navigate]);
 
-  const handleSurrender = () => {
+  const handleSurrender = async () => {
+    if (surrenderPendingRef.current) return;
     if (!client.connected || opponentId == null || roundDecidedRef.current || currentModal === 'GAME') {
       return;
     }
 
-    publishRoundAction('forfeit');
-    showWinner(opponentId);
+    surrenderPendingRef.current = true;
+    setSurrenderPending(true);
+    setSurrenderError(false);
+    try {
+      await axios.post(`${__API__}/v1/room/${roomState.id}/surrender`, null, {
+        params: { userId: user?.id },
+      });
+      surrenderDialog.current?.close();
+      showWinner(opponentId);
+    } catch (error) {
+      setSurrenderError(true);
+      console.error('Не удалось сдаться:', error);
+    } finally {
+      surrenderPendingRef.current = false;
+      setSurrenderPending(false);
+    }
   };
 
   const finishRoundByTimeout = useCallback(() => {
@@ -214,11 +234,11 @@ export const Game = memo(({
 
   const turnSecondsLeft = useCountdown(
     isMyTurn && bothReadyToPlay && currentModal === null && forcedWinnerId == null && !waitingForOpponentRound,
-    `${gameState.currentPlayerId}-${gameState.round}-${bothReadyToPlay ? 'ready' : 'wait'}`,
+    `${gameState.currentPlayerId}-${gameState.round}-${gameState.turn ?? 1}-${bothReadyToPlay ? 'ready' : 'wait'}`,
     passTurnByTimeout,
     { paused: opponentAway },
   );
-  const [opponentTurnSeconds, setOpponentTurnSeconds] = useState<{ round: number; seconds: number } | null>(null);
+  const [opponentTurnSeconds, setOpponentTurnSeconds] = useState<{ round: number; turn?: number; seconds: number } | null>(null);
   const timerDestination = `/topic/session/${roomState.id}/round-timer`;
   const turnTimerVisible = bothReadyToPlay && currentModal === null && forcedWinnerId == null
     && !waitingForOpponentRound && winnerId == null && !gameDraw && !opponentAway;
@@ -240,11 +260,12 @@ export const Game = memo(({
           action: 'turn-countdown',
           playerId: user.id,
           round: gameState.round,
+          turn: gameState.turn,
           seconds: turnSecondsLeft,
         }),
       });
     });
-  }, [client, gameState.round, isMyTurn, timerDestination, turnSecondsLeft, turnTimerVisible, user]);
+  }, [client, gameState.round, gameState.turn, isMyTurn, timerDestination, turnSecondsLeft, turnTimerVisible, user]);
 
   const roundSecondsLeft = useCountdown(
     currentModal === 'ROUND',
@@ -326,7 +347,7 @@ export const Game = memo(({
     let stopped = false;
 
     const handleMessage = (message: { body: string }) => {
-      let data: { playerId?: number | string; action?: string; round?: number | null; seconds?: number };
+      let data: { playerId?: number | string; action?: string; round?: number | null; turn?: number; seconds?: number };
       try {
         data = JSON.parse(message.body);
       } catch {
@@ -338,7 +359,7 @@ export const Game = memo(({
       if (data.action === 'turn-countdown') {
         if (String(data.playerId) === String(opponentId) && typeof data.round === 'number'
           && typeof data.seconds === 'number' && Number.isInteger(data.seconds) && data.seconds >= 0) {
-          setOpponentTurnSeconds({ round: data.round, seconds: data.seconds });
+          setOpponentTurnSeconds({ round: data.round, turn: data.turn, seconds: data.seconds });
         }
         return;
       }
@@ -456,6 +477,10 @@ export const Game = memo(({
     setWaitingForOpponentRound(!opponentClosedRef.current);
   };
 
+  useEffect(() => {
+    if (currentModal !== null) surrenderDialog.current?.close();
+  }, [currentModal]);
+
   const actionsBlocked = !bothReadyToPlay || currentModal !== null || opponentAway
     || Boolean(diceDetails || modalCards) || waitingForOpponentRound;
   const canAct = isMyTurn && !actionsBlocked && client.connected;
@@ -474,6 +499,19 @@ export const Game = memo(({
 
   return (
     <>
+      <dialog ref={surrenderDialog} className={cls.surrenderDialog}
+        aria-labelledby="surrender-title" aria-describedby="surrender-description"
+        onCancel={(event) => { if (surrenderPending) event.preventDefault(); }}>
+        <h2 id="surrender-title">Сдаться?</h2>
+        <p id="surrender-description">Вам будет засчитано поражение, а сопернику — победа.</p>
+        {surrenderError && <p role="alert">Не удалось сдаться. Попробуйте ещё раз.</p>}
+        <div className={cls.surrenderActions}>
+          <button type="button" className={hud.button} disabled={surrenderPending}
+            onClick={() => surrenderDialog.current?.close()}>Продолжить игру</button>
+          <button type="button" className={`${hud.button} ${hud.gold}`} disabled={surrenderPending}
+            onClick={handleSurrender}>{surrenderPending ? 'Завершение…' : 'Сдаться'}</button>
+        </div>
+      </dialog>
       <div className={cls.turnNotice} role="status">{opponentTurnNotice}</div>
       {/* Модалка раунда */}
       {currentModal === 'ROUND' && (
@@ -545,7 +583,7 @@ export const Game = memo(({
             ? (isMyTurn ? 'self' : opponentId === gameState.currentPlayerId ? 'opponent' : undefined)
             : undefined}
           turnSecondsLeft={turnTimerVisible && !isMyTurn
-            ? (opponentTurnSeconds?.round === gameState.round ? opponentTurnSeconds.seconds : undefined)
+            ? (opponentTurnSeconds?.round === gameState.round && opponentTurnSeconds.turn === gameState.turn ? opponentTurnSeconds.seconds : undefined)
             : visibleTurnSeconds}
         />
 
@@ -563,9 +601,13 @@ export const Game = memo(({
           user={user ?? null}
           player={player}
           canAct={canAct}
+          canPlayToken={gameState.canPlayToken === true}
           selectedTokens={myTokens}
           onPass={() => sendTurn('PASS')}
-          onSurrender={client.connected && opponentId != null ? handleSurrender : undefined}
+          onSurrender={client.connected && opponentId != null ? () => {
+            setSurrenderError(false);
+            surrenderDialog.current?.showModal();
+          } : undefined}
           onShowRules={() => setRulesOpen(true)}
           onPlayToken={(token) => sendTurn('PLAY_TOKEN', { token })}
         />

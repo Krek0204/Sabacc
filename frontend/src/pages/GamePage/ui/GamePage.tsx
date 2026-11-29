@@ -25,6 +25,11 @@ import {
 import cls from './GamePage.module.scss';
 
 const GamePage = () => {
+  const state = useGameState();
+  return <MatchPage key={`${state.roomState?.id ?? 'loading'}-${state.roomState?.matchNumber ?? 1}`} state={state} />;
+};
+
+const MatchPage = ({ state }: { state: ReturnType<typeof useGameState> }) => {
   const navigate = useNavigate();
   const {
     client,
@@ -42,14 +47,16 @@ const GamePage = () => {
     requestRematch,
     cancelMatchmaking,
     fetchGameState,
-  } = useGameState();
+  } = state;
   const playerId = useSelector(selectCurrentUser)?.id;
   const opponentId = roomState?.playerFirst?.id === playerId
     ? roomState?.playerSecond?.id
     : roomState?.playerFirst?.id;
+  const selectionRoomId = roomState == null ? undefined
+    : roomState.matchNumber > 1 ? `${roomState.id}.${roomState.matchNumber}` : roomState.id;
   const tokenSelectionDestination = roomState?.id == null
     ? null
-    : `/topic/session/${roomState.id}/token-selection`;
+    : `/topic/session/${roomState.id}/token-selection/${roomState.matchNumber ?? 1}`;
 
   const [myTokens, setMyTokens] = useState<TokensTypes[]>([]);
   const [hasSelectedTokens, setHasSelectedTokens] = useState<boolean>(false);
@@ -86,7 +93,7 @@ const GamePage = () => {
       return;
     }
 
-    const saved = readTokenSelection(roomState.id, playerId);
+    const saved = readTokenSelection(selectionRoomId ?? roomState.id, playerId);
     if (saved) {
       setMyTokens((current) => (
         current.length === saved.length && current.every((token, index) => token === saved[index])
@@ -103,7 +110,7 @@ const GamePage = () => {
       hasSecondPlayer: Boolean(roomState.playerSecond),
       alreadySelected: hasSelectedTokens,
     }));
-  }, [roomState?.id, roomState?.status, roomState?.playerSecond, playerId, hasSelectedTokens]);
+  }, [roomState?.id, roomState?.status, roomState?.playerSecond, playerId, hasSelectedTokens, selectionRoomId]);
 
   const handleSelectTokens = (tokens: TokensTypes[]) => {
     if (selectionSettledRef.current || tokens.length !== TOKEN_HAND_SIZE) {
@@ -112,7 +119,7 @@ const GamePage = () => {
 
     selectionSettledRef.current = true;
     if (roomState?.id != null && playerId != null) {
-      saveTokenSelection(roomState.id, playerId, tokens);
+      saveTokenSelection(selectionRoomId ?? roomState.id, playerId, tokens);
     }
     setMyTokens(tokens);
     setHasSelectedTokens(true);
@@ -355,7 +362,7 @@ const GamePage = () => {
           leaveCurrentRoom={leaveCurrentRoom}
           finishLeave={() => {
             if (playerId != null) {
-              clearTokenSelection(roomState.id, playerId);
+              clearTokenSelection(selectionRoomId ?? roomState.id, playerId);
             }
             return leaveCurrentRoom();
           }}

@@ -132,7 +132,10 @@ export const useGameState = () => {
           const isOpponentTurn = playerId != null && data.playerId != null
             && String(data.playerId) !== String(playerId);
           let notice: string | null = null;
-          if (isOpponentTurn && data.turnType === TurnType.PASS
+          if (data.turnType === TurnType.PASS && data.details?.forced === true
+            && playerId != null && String(data.playerId) === String(playerId)) {
+            notice = 'Вы пропускаете ход из-за жетона «Эмбарго».';
+          } else if (isOpponentTurn && data.turnType === TurnType.PASS
             && data.details?.forced !== true && data.details?.timedOut !== true) {
             notice = 'Соперник спасовал';
           } else if (isOpponentTurn && data.turnType === 'PLAY_TOKEN') {

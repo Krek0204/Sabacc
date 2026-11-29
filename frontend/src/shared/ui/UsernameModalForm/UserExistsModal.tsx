@@ -1,19 +1,25 @@
-    import { FC } from "react";
-    import { Button } from "@/shared/ui";
-    import { Modal } from "@/shared/ui/Modal/Modal";
-    import cls from "./UserExistsModal.module.scss";
+import { useId } from 'react';
+import { Modal } from '@/shared/ui/Modal/Modal';
+import cls from './UserExistsModal.module.scss';
 
-    interface UserExistsModalProps {
-      isOpen: boolean;
-      onClose: () => void;
-    }
+interface UserExistsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
 
-    export const UserExistsModal: FC<UserExistsModalProps> = ({ isOpen, onClose }) => (
-      <Modal isOpen={isOpen} onClose={onClose} className={cls.modal} contentClassName={cls.UserExistsModal}>
-        <h2>Ошибка</h2>
-        <p>Пользователь с таким именем уже существует</p>
-        <Button onClick={onClose}>Вернуться</Button>
-      </Modal>
-    );
+export const UserExistsModal = ({ isOpen, onClose }: UserExistsModalProps) => {
+  const titleId = useId();
+  const descriptionId = useId();
 
-    export default UserExistsModal;
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} className={cls.modal} contentClassName={cls.UserExistsModal}>
+      <section role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
+        <h2 id={titleId}>Ник уже занят</h2>
+        <p id={descriptionId}>Пользователь с таким именем уже существует. Выберите другой ник, чтобы войти в игру.</p>
+        <button type="button" onClick={onClose}>Изменить ник</button>
+      </section>
+    </Modal>
+  );
+};
+
+export default UserExistsModal;
