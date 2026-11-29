@@ -10,5 +10,7 @@ data class GameStateDto(
     val round: Int? = null,
     val bloodDiscard: Card? = null,
     val sandDiscard: Card? = null,
-    val players: List<Player>? = null
+    val players: List<Player>? = null,
+    val turn: Int = 1,
+    val canPlayToken: Boolean = false
 )

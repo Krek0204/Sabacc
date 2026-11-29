@@ -53,6 +53,12 @@ public class SessionRoomController {
         return roomService.getAvailableRoomsForJoin(userId);
     }
 
+    @PostMapping("/{roomId}/surrender")
+    public ResponseEntity<Void> surrender(@PathVariable Long roomId, @RequestParam Long userId) {
+        roomService.surrender(roomId, userId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{roomId}/rematch")
     public ResponseEntity<Void> requestRematch(@PathVariable Long roomId, @RequestParam Long userId,
                                                @RequestParam int matchNumber) {

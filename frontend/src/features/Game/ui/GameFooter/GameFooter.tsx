@@ -10,6 +10,7 @@ interface GameFooterProps {
   user: User | null;
   player?: Player;
   canAct: boolean;
+  canPlayToken: boolean;
   selectedTokens: TokensTypes[];
   onPass: () => void;
   onSurrender?: () => void;
@@ -18,7 +19,7 @@ interface GameFooterProps {
 }
 
 export const GameFooter = ({
-  user, player, canAct, selectedTokens, onPass, onSurrender, onShowRules, onPlayToken,
+  user, player, canAct, canPlayToken, selectedTokens, onPass, onSurrender, onShowRules, onPlayToken,
 }: GameFooterProps) => (
   <footer className={cls.footer}>
     <div className={cls.controls}>
@@ -53,7 +54,7 @@ export const GameFooter = ({
     <GameTokens
       selectedTokens={selectedTokens}
       availableTokens={player?.tokens}
-      canPlay={canAct}
+      canPlay={canAct && canPlayToken}
       onPlay={onPlayToken}
     />
   </footer>

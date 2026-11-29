@@ -126,7 +126,9 @@ class GameSession(
             round,
             board.bloodDiscardDeck.lastOrNull(),
             board.sandDiscardDeck.lastOrNull(),
-            players.values.toList()
+            players.values.toList(),
+            turn,
+            TurnType.PLAY_TOKEN in waitingForMoveType
         )
     }
 
@@ -193,8 +195,8 @@ class GameSession(
         val playerId = turnDTO.playerId
         val player = players[playerId]!!
 
-        // ВСЕ пропуски (обычные и принудительные) увеличивают счётчик
-        passCount++
+        // Досрочное вскрытие вызывают только добровольные пасы.
+        if (!isForced) passCount++
 
         // Помечаем игрока как находящегося в пасе
         player.isInPassState = true
@@ -473,7 +475,6 @@ class GameSession(
 
         logger.debug { "Session $sessionId: Player $playerId used $token" }
 
-        gameMessageExchanger.sendAcceptedTurn(turnDTO, this)
         waitingForMoveType = listOf(
             TurnType.PASS,
             TurnType.GET_SAND,
@@ -481,6 +482,7 @@ class GameSession(
             TurnType.GET_SAND_DISCARD,
             TurnType.GET_BLOOD_DISCARD
         )
+        gameMessageExchanger.sendAcceptedTurn(turnDTO, this)
     }
 
     private fun nextState() {
