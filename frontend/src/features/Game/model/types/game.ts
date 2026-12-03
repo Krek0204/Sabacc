@@ -27,6 +27,7 @@ export enum TokensTypes {
 }
 
 export interface GameState {
+  awaitingDicePlayerId?: number | null;
   canPlayToken?: boolean;
   turn?: number;
   currentPlayerId: number;

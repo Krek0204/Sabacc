@@ -12,5 +12,6 @@ data class GameStateDto(
     val sandDiscard: Card? = null,
     val players: List<Player>? = null,
     val turn: Int = 1,
-    val canPlayToken: Boolean = false
+    val canPlayToken: Boolean = false,
+    val awaitingDicePlayerId: Long? = null
 )

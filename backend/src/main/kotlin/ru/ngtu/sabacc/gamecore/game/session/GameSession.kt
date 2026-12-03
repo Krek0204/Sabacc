@@ -128,7 +128,8 @@ class GameSession(
             board.sandDiscardDeck.lastOrNull(),
             players.values.toList(),
             turn,
-            TurnType.PLAY_TOKEN in waitingForMoveType
+            TurnType.PLAY_TOKEN in waitingForMoveType,
+            if (dice != null && TurnType.SELECT_DICE in waitingForMoveType) currentPlayerId else null
         )
     }
 

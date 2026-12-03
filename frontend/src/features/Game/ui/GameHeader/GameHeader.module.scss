@@ -36,46 +36,54 @@
 }
 
 .turnIndicator {
-  --turn-accent: #9bbad2;
-
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  border: 1px solid #395570;
+  border: 1px solid #334155;
   border-radius: 8px;
-  background: rgb(15 23 42 / 95%);
-  color: var(--hud-text);
+  background: #0f172a;
+  color: #cbd5e1;
   font-size: 15px;
   white-space: nowrap;
-
-  &::before {
-    content: '';
-    flex: 0 0 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--turn-accent);
-  }
 }
 
 .turnIndicator[data-owner='self'] {
-  --turn-accent: var(--hud-cyan);
+  border-color: #fdba74;
+  background: #fb923c;
+  color: #241205;
+  box-shadow: 0 0 12px rgb(249 115 22 / 35%);
+  animation: turnPulse 1.8s ease-in-out infinite;
+}
 
-  border-color: rgb(0 229 255 / 55%);
-  background: linear-gradient(105deg, rgb(0 229 255 / 14%), rgb(15 23 42 / 95%));
-  box-shadow: 0 0 14px rgb(0 229 255 / 13%);
+@keyframes turnPulse {
+  0%, 100% {
+    background-color: #fb923c;
+    box-shadow: 0 0 12px rgb(249 115 22 / 35%);
+  }
+
+  50% {
+    background-color: #fdba74;
+    box-shadow: 0 0 18px rgb(249 115 22 / 50%);
+  }
 }
 
 .turnTime {
   min-width: 5ch;
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgb(7 11 20 / 65%);
-  color: var(--turn-accent);
+  background: rgb(36 18 5 / 10%);
+  color: inherit;
   font-size: 17px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turnIndicator[data-owner='self'] {
+    animation: none;
+  }
 }
 
 .label {
