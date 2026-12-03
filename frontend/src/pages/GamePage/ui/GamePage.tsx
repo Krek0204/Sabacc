@@ -39,6 +39,7 @@ const MatchPage = ({ state }: { state: ReturnType<typeof useGameState> }) => {
     isGameInProgress,
     diceDetails,
     opponentTurnNotice,
+    opponentRollingDice,
     handleDiceSelection,
     winnerId,
     gameDraw,
@@ -355,6 +356,7 @@ const MatchPage = ({ state }: { state: ReturnType<typeof useGameState> }) => {
           roomState={roomState}
           diceDetails={diceDetails}
           opponentTurnNotice={opponentTurnNotice}
+          opponentRollingDice={opponentRollingDice}
           handleDiceSelection={handleDiceSelection}
           winnerId={winnerId}
           gameDraw={gameDraw}

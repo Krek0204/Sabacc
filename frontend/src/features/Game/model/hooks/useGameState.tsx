@@ -19,6 +19,7 @@ export const useGameState = () => {
   const [gameState, setGameState] = useState<GameState | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [diceDetails, setDiceDetails] = useState<{ first: number; second: number } | null>(null);
+  const [awaitingDicePlayerId, setAwaitingDicePlayerId] = useState<number | null>(null);
   const [opponentTurnNotice, setOpponentTurnNotice] = useState<string | null>(null);
   const [winnerId, setWinnerId] = useState<number | null>(null);
   const [gameDraw, setGameDraw] = useState(false);
@@ -36,6 +37,7 @@ export const useGameState = () => {
         setWinnerId(null);
         setGameDraw(false);
         setDiceDetails(null);
+        setAwaitingDicePlayerId(null);
         setOpponentTurnNotice(null);
       }
       setRoomState(data);
@@ -52,7 +54,12 @@ export const useGameState = () => {
     const matchNumber = matchNumberRef.current;
     try {
       const { data } = await axios.get<GameState>(`${__API__}/v1/room/game/current-state?sessionId=${id}`);
-      if (matchNumber === matchNumberRef.current) setGameState(data);
+      if (matchNumber === matchNumberRef.current) {
+        setGameState(data);
+        if (data.awaitingDicePlayerId !== undefined) {
+          setAwaitingDicePlayerId(data.awaitingDicePlayerId);
+        }
+      }
     } catch (err) {
       // Между handshake и стартом сессии состояние ещё может быть недоступно.
       if (axios.isAxiosError(err) && err.response?.status === 404) return;
@@ -95,6 +102,7 @@ export const useGameState = () => {
       localStorage.removeItem('roomId');
       setGameState(null);
       setRoomState(null);
+      setAwaitingDicePlayerId(null);
     } catch (err) {
       console.error('Ошибка при выходе из комнаты:', err);
     }
@@ -117,6 +125,7 @@ export const useGameState = () => {
 
   useEffect(() => {
     setOpponentTurnNotice(null);
+    setAwaitingDicePlayerId(null);
     if (!client || sessionId == null) return;
     let turnNoticeTimeout: number | undefined;
     let subscriptions: { unsubscribe: () => void }[] = [];
@@ -129,6 +138,11 @@ export const useGameState = () => {
         client.subscribe(`/queue/session/${sessionId}/accepted-turns`, (message) => {
           const data = JSON.parse(message.body);
           setDiceDetails(data.turnType === 'AWAITING_DICE' && data.playerId === playerId ? data.details : null);
+          if (data.turnType === 'AWAITING_DICE') {
+            setAwaitingDicePlayerId(data.playerId);
+          } else if (data.turnType === TurnType.SELECT_DICE) {
+            setAwaitingDicePlayerId(null);
+          }
           const isOpponentTurn = playerId != null && data.playerId != null
             && String(data.playerId) !== String(playerId);
           let notice: string | null = null;
@@ -154,11 +168,13 @@ export const useGameState = () => {
         }),
         client.subscribe(`/queue/session/${sessionId}/game-results`, (message) => {
           const data = JSON.parse(message.body);
+          setAwaitingDicePlayerId(null);
           setGameDraw(Boolean(data.draw));
           setWinnerId(data.draw ? null : data.winnerId);
           void refreshState();
         }),
         client.subscribe(`/queue/session/${sessionId}/round-results`, (message) => {
+          setAwaitingDicePlayerId(null);
           setRoundResult(JSON.parse(message.body));
           void refreshState();
         }),
@@ -200,6 +216,8 @@ export const useGameState = () => {
     fetchGameState,
     diceDetails,
     opponentTurnNotice,
+    opponentRollingDice: playerId != null && awaitingDicePlayerId != null
+      && String(awaitingDicePlayerId) !== String(playerId),
     handleDiceSelection,
     winnerId,
     gameDraw,

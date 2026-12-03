@@ -54,6 +54,7 @@ interface GameProps {
   roomState: RoomState;
   diceDetails: { first: number; second: number } | null;
   opponentTurnNotice: string | null;
+  opponentRollingDice: boolean;
   handleDiceSelection: (index: number) => void;
   winnerId: number | null;
   gameDraw?: boolean;
@@ -72,6 +73,7 @@ export const Game = memo(({
   roomState,
   diceDetails,
   opponentTurnNotice,
+  opponentRollingDice,
   handleDiceSelection,
   winnerId,
   gameDraw = false,
@@ -482,7 +484,7 @@ export const Game = memo(({
   }, [currentModal]);
 
   const actionsBlocked = !bothReadyToPlay || currentModal !== null || opponentAway
-    || Boolean(diceDetails || modalCards) || waitingForOpponentRound;
+    || Boolean(diceDetails || modalCards || opponentRollingDice) || waitingForOpponentRound;
   const canAct = isMyTurn && !actionsBlocked && client.connected;
   const visibleTurnSeconds = isMyTurn && bothReadyToPlay && currentModal === null && forcedWinnerId == null
     ? turnSecondsLeft
@@ -512,7 +514,9 @@ export const Game = memo(({
             onClick={handleSurrender}>{surrenderPending ? 'Завершение…' : 'Сдаться'}</button>
         </div>
       </dialog>
-      <div className={cls.turnNotice} role="status">{opponentTurnNotice}</div>
+      <div className={cls.turnNotice} role="status">
+        {opponentRollingDice && currentModal !== 'GAME' ? 'Соперник бросает кубики' : opponentTurnNotice}
+      </div>
       {/* Модалка раунда */}
       {currentModal === 'ROUND' && (
         <GameRoundResultModal
